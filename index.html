@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#173f5f">
-<title>공공조달관리사 암기·모의고사</title>
-<meta name="description" content="공공조달관리사 필기 3과목을 법령 조문과 큐넷 출제기준만으로 새로 쓴 암기카드·OX·모의고사 학습 앱">
+<title>공공조달관리사 필기·실기 모의고사</title>
+<meta name="description" content="공공조달관리사 필기 3과목과 실기(필답형)를 법령 조문과 큐넷 출제기준만으로 새로 쓴 암기카드·OX·모의고사 학습 앱">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -18,7 +18,7 @@
         <span class="brand-mark" aria-hidden="true">契</span>
         <div class="brand-text">
           <strong>공공조달관리사</strong>
-          <span>암기 · OX · 실전 모의고사</span>
+          <span>암기 · OX · 필기/실기 모의고사</span>
         </div>
       </div>
       <div class="font-ctl" role="group" aria-label="글자 크기">
@@ -40,6 +40,22 @@
         <div class="hero-stats" id="home-stats"></div>
       </div>
 
+      <div class="exam-choose">
+        <button class="choose card" data-go="exam">
+          <span class="choose-ico" aria-hidden="true">📝</span>
+          <span class="choose-label">필기 모의고사</span>
+          <strong>실전 4지선다</strong>
+          <small>3과목 80문항 · 120분</small>
+        </button>
+        <button class="choose card feat" data-go="practical">
+          <span class="new-badge">NEW</span>
+          <span class="choose-ico" aria-hidden="true">✍️</span>
+          <span class="choose-label">실기(필답형) 모의고사</span>
+          <strong>직접 쓰고 키워드 채점</strong>
+          <small>24문항 · 100점 · 사례·계산·서술</small>
+        </button>
+      </div>
+
       <div class="quick-grid">
         <button class="quick card" data-go="cards">
           <span class="quick-ico">📇</span>
@@ -53,7 +69,7 @@
         </button>
         <button class="quick card" data-go="exam">
           <span class="quick-ico">📝</span>
-          <strong>실전 4지선다</strong>
+          <strong>필기 실전 4지선다</strong>
           <small>80문항 · 120분 실전 모의</small>
         </button>
         <button class="quick card" data-go="wrong">
@@ -85,10 +101,21 @@
       </div>
 
       <div class="card section-card">
+        <h2>2026년 제1회 실기, 이렇게 나왔다 <span class="tag">공개 보도 기준</span></h2>
+        <ul class="plain-list">
+          <li><strong>형식</strong> — 필답형 20문항 · 2시간 30분 · 100점 만점 60점 이상 합격, 문항당 3~6점(응시자 기억 기준)</li>
+          <li><strong>유형</strong> — 빈칸·용어 쓰기 8, 여러 개 쓰기 5, 서술 3, 순서 배열 2, 보기 고르기 2문항. 응시자 복원 기준으로 <b>계산 문제는 없었습니다</b>.</li>
+          <li><strong>비중</strong> — 입찰 참가 준비·유형별 계약관리·계약일반관리에서 20문항 중 12문항</li>
+          <li><strong>이 앱의 구성</strong> — 실제 경향(빈칸·나열·서술·순서)을 그대로 살리면서, 2027년 대비로 계산형·사례형을 함께 넣어 24문항 100점으로 만들었습니다.</li>
+        </ul>
+        <p class="source-note">근거: 큐넷 실기 출제기준(2026. 3. 1.~2028. 12. 31.)과 2026년 제1회 실기 응시자·언론 보도. 실제 문제와 모범답안은 공개되지 않아, 이 앱의 문항은 보도된 유형·비중만 참고해 <b>전부 새로 창작</b>한 것입니다.</p>
+      </div>
+
+      <div class="card section-card">
         <h2>이 앱의 근거</h2>
         <ul class="plain-list">
           <li><strong>법령</strong> — 조달사업에 관한 법률, 국가를 당사자로 하는 계약에 관한 법률 및 시행령·시행규칙, 지방자치단체를 당사자로 하는 계약에 관한 법률 및 시행령 (국가법령정보센터 현행 조문)</li>
-          <li><strong>출제기준</strong> — 큐넷 공공조달관리사 필기·실기 출제기준</li>
+          <li><strong>출제기준</strong> — 큐넷 공공조달관리사 필기·실기 출제기준(실기 8개 주요항목·91개 세세항목)</li>
           <li><strong>미사용</strong> — 민간 수험서·강의 교재·기출 복원 자료는 열람하거나 인용하지 않았습니다.</li>
         </ul>
         <p class="source-note">법령은 2026년 12월 현행 시행본을 기준으로 했습니다. 개정 시 조문이 달라질 수 있으니 최종 확인은 국가법령정보센터에서 하세요.</p>
@@ -256,6 +283,71 @@
       </div>
     </section>
 
+    <!-- ============ 실기(필답형) ============ -->
+    <section class="screen" id="screen-practical" hidden>
+      <div id="pr-setup">
+        <div class="section-head">
+          <h1>실기(필답형) 모의고사</h1>
+          <p class="muted">답을 직접 쓰고, 핵심 키워드 포함 여부로 자가 채점합니다. 모범답안·감점 포인트·근거 조문이 바로 나옵니다.</p>
+        </div>
+
+        <div class="card pr-brief">
+          <div class="pr-brief-row"><span>과목</span><strong>공공조달 관리실무(필답형)</strong></div>
+          <div class="pr-brief-row"><span>구성</span><strong>24문항 · 100점</strong></div>
+          <div class="pr-brief-row"><span>실제 시험</span><strong>20문항 내외 · 2시간 30분 · 60점 이상</strong></div>
+          <p class="source-note">문항당 3~6점. 실제 시험처럼 <b>배점이 고르지 않습니다</b>. 답안은 요구한 개수만, 한 칸에 하나씩 쓰는 습관을 들이세요.</p>
+        </div>
+
+        <button class="btn primary wide" id="pr-start-full">실전처럼 24문항 풀기 (100점)</button>
+        <button class="btn ghost wide" id="pr-start-random">랜덤 10문항 빠른 점검</button>
+
+        <div class="card section-card">
+          <h2>영역별 연습</h2>
+          <p class="muted tiny">출제기준 8개 주요항목별로 골라 풉니다. 문항 수와 배점은 실제 1회 비중을 참고했습니다.</p>
+          <div class="pr-area-list" id="pr-area-list"></div>
+        </div>
+
+        <div class="card section-card" id="pr-record-box" hidden>
+          <h2>내 실기 기록</h2>
+          <div id="pr-record-list"></div>
+        </div>
+      </div>
+
+      <div id="pr-play" hidden>
+        <div class="quiz-top sticky-top">
+          <span class="pill" id="pr-count">1 / 24</span>
+          <span class="pill soft" id="pr-timer">0:00</span>
+          <button class="pill link" id="pr-quit">그만두기</button>
+        </div>
+
+        <div class="card quiz-card pr-card">
+          <div class="q-meta">
+            <span class="subject-tag" id="pr-area"></span>
+            <span class="type-tag" id="pr-type"></span>
+            <span class="tiny muted" id="pr-pts"></span>
+          </div>
+          <p class="pr-sub" id="pr-sub"></p>
+          <p class="quiz-text" id="pr-q"></p>
+          <label class="tiny muted" for="pr-answer">내 답안 (핵심 단어 위주로 쓰면 채점이 정확해집니다)</label>
+          <textarea id="pr-answer" class="pr-input" rows="7" placeholder="답안을 여기에 쓰세요."></textarea>
+          <div class="pr-input-foot">
+            <span class="tiny muted" id="pr-len">0자</span>
+            <button class="btn primary sm" id="pr-grade">채점하기</button>
+          </div>
+        </div>
+
+        <div id="pr-feedback" hidden></div>
+
+        <div class="row-btns pr-nav">
+          <button class="btn ghost" id="pr-prev">← 이전</button>
+          <button class="btn ghost" id="pr-next">다음 →</button>
+        </div>
+        <button class="btn danger wide" id="pr-finish">채점 마치고 결과 보기</button>
+      </div>
+
+      <div id="pr-result" hidden></div>
+    </section>
+
     <!-- ============ 오답 ============ -->
     <section class="screen" id="screen-wrong" hidden>
       <div class="section-head">
@@ -307,6 +399,7 @@
 <script src="data-q1.js"></script>
 <script src="data-q2.js"></script>
 <script src="data-q3.js"></script>
+<script src="data-practical.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

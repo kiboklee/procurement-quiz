@@ -1,7 +1,7 @@
 {
   "name": "공공조달관리사 암기·모의고사",
   "short_name": "공공조달관리사",
-  "description": "큐넷 출제기준과 법령 조문으로 만든 암기카드·OX·실전 모의고사",
+  "description": "큐넷 출제기준과 법령 조문으로 만든 필기 암기카드·OX·4지선다와 실기(필답형) 모의고사",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

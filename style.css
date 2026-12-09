@@ -268,3 +268,71 @@ small{font-size:.8em}
   .main{padding:22px 20px 10px}
   .hero h1{font-size:1.7em}
 }
+
+/* ===== 시험 선택(홈) ===== */
+.exam-choose{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.choose{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:15px 14px;text-align:left;border-radius:16px;background:var(--card)}
+.choose:active{transform:scale(.985)}
+.choose.feat{background:linear-gradient(160deg,#fffdf8,#eef6f2);border-color:#bfd9cf;box-shadow:0 2px 10px rgba(31,107,99,.13),0 10px 24px rgba(31,107,99,.08)}
+.choose-ico{font-size:20px;line-height:1.1}
+.choose-label{font-size:.68em;font-weight:800;color:var(--brand-2);letter-spacing:-.01em}
+.choose strong{font-size:.96em;letter-spacing:-.02em;color:var(--brand)}
+.choose small{font-size:.72em;color:var(--muted);line-height:1.35}
+.new-badge{position:absolute;top:10px;right:10px;font-size:.58em;font-weight:800;letter-spacing:.04em;color:#fff;background:var(--no);border-radius:6px;padding:2px 6px}
+
+/* ===== 실기(필답형) ===== */
+.pr-brief{padding:16px}
+.pr-brief-row{display:flex;justify-content:space-between;gap:10px;font-size:.86em;padding:6px 0;border-bottom:1px dashed #ece6d9}
+.pr-brief-row:last-of-type{border-bottom:0}
+.pr-brief-row span{color:var(--muted)}
+.pr-brief-row strong{text-align:right}
+.pr-area-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pr-area{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+.pr-area:active{transform:scale(.99)}
+.pr-area b{font-size:.92em;letter-spacing:-.02em}
+.pr-area small{font-size:.72em;color:var(--muted)}
+.pr-area .pr-area-go{grid-row:1 / span 2;grid-column:2;font-size:.76em;font-weight:800;color:var(--brand-2);background:#e6f1ee;border-radius:9px;padding:6px 10px;white-space:nowrap}
+
+/* 문제 풀이 */
+.pr-card{padding:20px 16px}
+.type-tag{font-size:.7em;font-weight:700;color:var(--accent);background:#fbeedc;border-radius:7px;padding:3px 8px}
+.pr-sub{font-size:.76em;color:var(--muted);margin-bottom:6px}
+.pr-input{display:block;width:100%;margin-top:8px;padding:12px;border:1.5px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);font-family:inherit;font-size:1em;line-height:1.6;resize:vertical;min-height:140px}
+.pr-input:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(31,107,99,.12)}
+.pr-input-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.btn.sm{padding:9px 18px;font-size:.88em;border-radius:12px}
+.pr-nav{grid-template-columns:1fr 1fr}
+.pr-nav .btn{padding:12px 8px}
+
+/* 채점 결과 */
+.pr-fb{margin-top:12px;border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);padding:16px 15px}
+.pr-fb.good{border-color:#bcdfcb;background:linear-gradient(180deg,#f2faf5,#fffdf8)}
+.pr-fb.bad{border-color:#e9c2c4;background:linear-gradient(180deg,#fdf3f3,#fffdf8)}
+.pr-score{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:.9em;color:var(--muted)}
+.pr-score strong{font-size:1.6em;color:var(--brand);line-height:1.1}
+.pr-score .pr-score-note{font-size:.78em}
+.kw-head{margin:14px 0 8px;font-size:.84em;font-weight:800;color:var(--brand)}
+.kw-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.kw-item{display:flex;align-items:flex-start;gap:9px;font-size:.86em;line-height:1.45;padding:9px 11px;border-radius:11px;background:#f7f4ec;border:1px solid #eee7d9}
+.kw-item.on{background:var(--ok-bg);border-color:#bcdfcb}
+.kw-item input{flex:0 0 auto;width:18px;height:18px;margin-top:2px;accent-color:var(--ok)}
+.kw-item .kw-auto{font-size:.72em;color:var(--muted);margin-left:4px}
+.pr-model,.pr-tip{margin-top:14px}
+.pr-model h3,.pr-tip h3{font-size:.84em;color:var(--brand);margin-bottom:5px}
+.pr-model p{font-size:.9em;line-height:1.72}
+.pr-tip{background:#fdf7ec;border:1px dashed #e6cfa6;border-radius:12px;padding:11px 12px}
+.pr-tip p{font-size:.84em;line-height:1.65}
+.pr-ref{margin-top:12px;font-size:.74em;color:var(--muted);line-height:1.5}
+
+/* 실기 결과 */
+.pr-res-head{padding:22px 18px;text-align:center}
+.pr-res-head .result-score{margin:4px 0}
+.pr-res-areas{display:flex;flex-direction:column;gap:9px;margin-top:14px;font-size:.82em}
+.pr-res-area{display:grid;grid-template-columns:1fr 56px;gap:8px;align-items:center}
+.pr-res-area .bar-track{height:10px;background:#e7e0d0;border-radius:99px;overflow:hidden}
+.pr-res-area .bar-track i{display:block;height:100%;background:linear-gradient(90deg,var(--brand-2),#4aa392)}
+.pr-res-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.pr-res-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:.82em}
+.pr-res-item .t{color:var(--muted);font-size:.92em}
+.pr-res-item b{color:var(--brand)}
+.pr-res-item.low b{color:var(--no)}

@@ -18,10 +18,13 @@
         s.ox = s.ox || {};
         s.wrong = s.wrong || {};
         s.exams = s.exams || [];
+        s.pr = s.pr || {};
+        s.pr.records = s.pr.records || [];
+        s.pr.drafts = s.pr.drafts || {};
         return s;
       }
     } catch (e) { /* 저장소를 쓸 수 없으면 기본값 */ }
-    return { font: 1, cards: {}, ox: {}, wrong: {}, exams: [] };
+    return { font: 1, cards: {}, ox: {}, wrong: {}, exams: [], pr: { records: [], drafts: {} } };
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -72,7 +75,7 @@
   var current = "home";
   function show(name) {
     current = name;
-    ["home", "cards", "ox", "exam", "wrong", "record"].forEach(function (n) {
+    ["home", "cards", "ox", "exam", "practical", "wrong", "record"].forEach(function (n) {
       var el = document.getElementById("screen-" + n);
       if (el) el.hidden = (n !== name);
     });
@@ -84,8 +87,10 @@
     if (name === "cards") renderCards();
     if (name === "ox") renderOXStart();
     if (name === "exam") renderExamSetup();
+    if (name === "practical") renderPrSetup();
     if (name === "wrong") renderWrong();
     if (name === "record") renderRecord();
+    if (name !== "practical") clearInterval(prTimerId);
   }
 
   /* ── 홈 ── */
@@ -98,8 +103,8 @@
 
     $("#home-stats").innerHTML =
       '<div class="hero-stat"><strong>' + ALL.length + '</strong><span>4지선다 문항</span></div>' +
-      '<div class="hero-stat"><strong>' + CARDS.length + '</strong><span>암기카드</span></div>' +
-      '<div class="hero-stat"><strong>' + (answered + examTotal ? rate + "%" : "—") + '</strong><span>내 정답률</span></div>';
+      '<div class="hero-stat"><strong>' + PR.length + '</strong><span>실기 필답형</span></div>' +
+      '<div class="hero-stat"><strong>' + (answered + examTotal ? rate + "%" : "—") + '</strong><span>필기 정답률</span></div>';
 
     var wrongCount = Object.keys(state.wrong).length;
     var box = $("#resume-box");
@@ -662,7 +667,7 @@
     // 기록 초기화
     $("#reset-all").addEventListener("click", function () {
       if (!window.confirm("암기카드 표시, OX 결과, 모의고사 기록, 오답을 모두 지웁니다. 계속할까요?")) return;
-      state = { font: state.font, cards: {}, ox: {}, wrong: {}, exams: [] };
+      state = { font: state.font, cards: {}, ox: {}, wrong: {}, exams: [], pr: { records: [], drafts: {} } };
       save();
       renderRecord();
       toast("학습 기록을 지웠습니다");
@@ -682,9 +687,349 @@
     });
   }
 
+  /* ════════ 실기(필답형) 모의고사 ════════ */
+  var PR = window.PRACTICAL || [];
+  var PR_AREAS = window.PR_AREAS || {};
+  var PR_BYID = {};
+  PR.forEach(function (p) { PR_BYID[p.id] = p; });
+
+  var prSession = null;
+  var prTimerId = null;
+  var prSaveTimer = null;
+
+  function prNorm(s) {
+    return String(s || "")
+      .toLowerCase()
+      /* 문항 번호 (1), 1) 같은 표시가 답 숫자와 붙어 "12년"이 되는 것을 막는다 */
+      .replace(/\(\s*\d+\s*\)/g, " ")
+      .replace(/\d+\s*\)/g, " ")
+      .replace(/\s+/g, "")
+      .replace(/[.,·・:;'"“”‘’()\[\]{}<>~!?\-_/\\]/g, "");
+  }
+  function prHit(text, key) {
+    if (!key || key.h === "__manual__") return false;
+    var t = prNorm(text);
+    return key.h.split("|").some(function (alt) {
+      var a = prNorm(alt);
+      if (!a) return false;
+      var numeric = /^\d/.test(a);
+      var from = 0, i;
+      while ((i = t.indexOf(a, from)) >= 0) {
+        var prev1 = i > 0 ? t.charAt(i - 1) : "";
+        var prev2 = t.slice(Math.max(0, i - 2), i);
+        /* "15일"이 "5일"로, "불가능"이 "가능"으로 잘못 잡히지 않게 한다 */
+        var wrongNumber = numeric && /[\d.]/.test(prev1);
+        var negated = /(불|안|미)/.test(prev2);
+        if (!wrongNumber && !negated) return true;
+        from = i + 1;
+      }
+      return false;
+    });
+  }
+  function prRound(x) { return Math.round(x * 2) / 2; }
+  function prScoreOf(q, checked) {
+    if (!q.keys.length) return 0;
+    var n = checked.filter(Boolean).length;
+    return prRound(q.pts * (n / q.keys.length));
+  }
+  function prFmtClock(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + ("0" + s).slice(-2);
+  }
+
+  function renderPrSetup() {
+    if (!PR.length) return;
+    $("#pr-setup").hidden = false;
+    $("#pr-play").hidden = true;
+    $("#pr-result").hidden = true;
+    clearInterval(prTimerId);
+
+    var list = $("#pr-area-list");
+    list.innerHTML = "";
+    Object.keys(PR_AREAS).forEach(function (k) {
+      var items = PR.filter(function (p) { return p.a === parseInt(k, 10); });
+      if (!items.length) return;
+      var pts = items.reduce(function (s, p) { return s + p.pts; }, 0);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pr-area";
+      b.innerHTML = "<b>" + k + ". " + PR_AREAS[k] + "</b><small>" + items.length + "문항 · " + pts + "점</small><span class=\"pr-area-go\">연습</span>";
+      b.addEventListener("click", function () {
+        prStart(items.map(function (p) { return p.id; }), null, k + ". " + PR_AREAS[k]);
+      });
+      list.appendChild(b);
+    });
+
+    var box = $("#pr-record-box");
+    var rl = $("#pr-record-list");
+    var recs = (state.pr.records || []).slice(0, 5);
+    var html = "";
+    if (prSession) {
+      var doneN = Object.keys(prSession.results || {}).length;
+      html += '<div class="pr-brief-row" style="border-bottom:0;padding-bottom:2px"><span>풀던 문제 ' + doneN + ' / ' + prSession.ids.length + '문항 채점됨</span></div>' +
+        '<button class="btn primary wide" id="pr-resume" style="margin-top:6px">이어서 풀기</button>';
+    }
+    if (recs.length) {
+      html += '<div class="exam-log" style="margin-top:10px">';
+      recs.forEach(function (r) {
+        html += '<div class="log-row"><div><div class="date">' + fmtDate(r.at) + '</div><div>' + r.label + '</div></div>' +
+          '<div style="text-align:right"><div class="log-score">' + r.earned + ' / ' + r.total + '점</div>' +
+          '<span class="log-badge ' + (r.pass ? "pass" : "fail") + '">' + (r.pass ? "합격권" : "미달") + '</span></div></div>';
+      });
+      html += '</div>';
+    }
+    if (!html) {
+      box.hidden = true;
+    } else {
+      box.hidden = false;
+      rl.innerHTML = html;
+      var rb = $("#pr-resume");
+      if (rb) rb.addEventListener("click", function () { prOpenPlay(); });
+    }
+  }
+
+  function prStart(ids, limitMin, label) {
+    if (!ids || !ids.length) return;
+    var answers = {};
+    ids.forEach(function (id) {
+      if (state.pr.drafts[id]) answers[id] = state.pr.drafts[id];
+    });
+    prSession = {
+      ids: ids,
+      idx: 0,
+      answers: answers,
+      results: {},
+      startedAt: Date.now(),
+      limit: limitMin ? limitMin * 60 : null,
+      label: label || (ids.length + "문항 연습")
+    };
+    prOpenPlay();
+  }
+
+  function prOpenPlay() {
+    if (!prSession) return;
+    $("#pr-setup").hidden = true;
+    $("#pr-result").hidden = true;
+    $("#pr-play").hidden = false;
+    window.scrollTo(0, 0);
+    prDraw();
+    clearInterval(prTimerId);
+    prTick();
+    prTimerId = setInterval(prTick, 1000);
+  }
+
+  function prTick() {
+    if (!prSession) return;
+    var elapsed = Math.floor((Date.now() - prSession.startedAt) / 1000);
+    var el = $("#pr-timer");
+    if (prSession.limit) {
+      var left = prSession.limit - elapsed;
+      if (left < 0) left = 0;
+      el.textContent = "남은 " + prFmtClock(left);
+      el.classList.toggle("warn", left <= 600);
+    } else {
+      el.textContent = prFmtClock(elapsed);
+      el.classList.remove("warn");
+    }
+  }
+
+  function prDraw() {
+    var q = PR_BYID[prSession.ids[prSession.idx]];
+    if (!q) return;
+    $("#pr-count").textContent = (prSession.idx + 1) + " / " + prSession.ids.length;
+    $("#pr-area").textContent = q.a + ". " + (PR_AREAS[q.a] || "");
+    $("#pr-type").textContent = q.type;
+    $("#pr-pts").textContent = q.pts + "점";
+    $("#pr-sub").textContent = q.sub || "";
+    $("#pr-q").textContent = q.q;
+    var ta = $("#pr-answer");
+    ta.value = prSession.answers[q.id] || "";
+    $("#pr-len").textContent = ta.value.length + "자";
+    $("#pr-prev").disabled = prSession.idx === 0;
+    $("#pr-next").textContent = prSession.idx === prSession.ids.length - 1 ? "마지막 문제" : "다음 →";
+    $("#pr-next").disabled = prSession.idx === prSession.ids.length - 1;
+    $("#pr-grade").textContent = prSession.results[q.id] ? "다시 채점" : "채점하기";
+    prDrawFeedback(q);
+    window.scrollTo(0, 0);
+  }
+
+  function prDrawFeedback(q) {
+    var box = $("#pr-feedback");
+    var res = prSession.results[q.id];
+    if (!res) { box.hidden = true; box.innerHTML = ""; return; }
+    var checked = res.checked;
+    var score = prScoreOf(q, checked);
+    var allOk = score >= q.pts;
+    var html = '<div class="pr-fb ' + (allOk ? "good" : "bad") + '" data-q="' + q.id + '">' +
+      '<div class="pr-score">예상 <strong data-score>' + score + '</strong><span>/ ' + q.pts + '점</span>' +
+      '<span class="pr-score-note">' + (allOk ? "핵심 키워드를 모두 담았습니다." : "넣지 못한 키워드를 확인하세요.") + '</span></div>' +
+      '<div class="kw-head">핵심 키워드 — 내 답안에 쓴 것만 체크 (직접 고칠 수 있습니다)</div><ul class="kw-list">';
+    q.keys.forEach(function (k, i) {
+      var on = !!checked[i];
+      html += '<li class="kw-item ' + (on ? "on" : "") + '"><input type="checkbox" data-i="' + i + '"' + (on ? " checked" : "") + '>' +
+        '<label>' + k.l + (k.h === "__manual__" ? '<span class="kw-auto">(직접 판단)</span>' : '') + '</label></li>';
+    });
+    html += '</ul>' +
+      '<div class="pr-model"><h3>모범답안</h3><p>' + q.model + '</p></div>' +
+      (q.tip ? '<div class="pr-tip"><h3>감점 포인트</h3><p>' + q.tip + '</p></div>' : '') +
+      '<p class="pr-ref">근거: ' + q.ref + '</p></div>';
+    box.hidden = false;
+    box.innerHTML = html;
+
+    $$("input[type=checkbox]", box).forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var i = parseInt(cb.getAttribute("data-i"), 10);
+        var r = prSession.results[q.id];
+        if (!r) return;
+        r.checked[i] = cb.checked;
+        cb.closest(".kw-item").classList.toggle("on", cb.checked);
+        var s = prScoreOf(q, r.checked);
+        r.score = s;
+        $("[data-score]", box).textContent = s;
+        box.querySelector(".pr-fb").classList.toggle("good", s >= q.pts);
+        box.querySelector(".pr-fb").classList.toggle("bad", s < q.pts);
+        state.pr.drafts[q.id] = prSession.answers[q.id] || state.pr.drafts[q.id] || "";
+        save();
+      });
+    });
+  }
+
+  function prGrade() {
+    var q = PR_BYID[prSession.ids[prSession.idx]];
+    var ta = $("#pr-answer");
+    var text = ta.value;
+    prSession.answers[q.id] = text;
+    state.pr.drafts[q.id] = text;
+    save();
+    var checked = q.keys.map(function (k) { return prHit(text, k); });
+    prSession.results[q.id] = { checked: checked, score: prScoreOf(q, checked), at: Date.now() };
+    prDrawFeedback(q);
+    $("#pr-grade").textContent = "다시 채점";
+    var fb = $("#pr-feedback");
+    if (fb && fb.scrollIntoView) fb.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function prMove(delta) {
+    if (!prSession) return;
+    var n = prSession.idx + delta;
+    if (n < 0 || n >= prSession.ids.length) return;
+    var q = PR_BYID[prSession.ids[prSession.idx]];
+    prSession.answers[q.id] = $("#pr-answer").value;
+    state.pr.drafts[q.id] = prSession.answers[q.id];
+    save();
+    prSession.idx = n;
+    prDraw();
+  }
+
+  function prFinish() {
+    if (!prSession) return;
+    var q = PR_BYID[prSession.ids[prSession.idx]];
+    prSession.answers[q.id] = $("#pr-answer").value;
+    state.pr.drafts[q.id] = prSession.answers[q.id];
+    var graded = Object.keys(prSession.results).length;
+    var total = prSession.ids.reduce(function (s, id) { return s + PR_BYID[id].pts; }, 0);
+    if (graded < prSession.ids.length) {
+      if (!window.confirm("아직 " + (prSession.ids.length - graded) + "문항을 채점하지 않았습니다. 채점하지 않은 문항은 0점으로 계산합니다. 결과를 볼까요?")) return;
+    }
+    var earned = 0, byArea = {}, areaPts = {};
+    prSession.ids.forEach(function (id) {
+      var p = PR_BYID[id];
+      byArea[p.a] = byArea[p.a] || 0;
+      areaPts[p.a] = areaPts[p.a] || 0;
+      areaPts[p.a] += p.pts;
+      var r = prSession.results[id];
+      if (r) { earned += r.score; byArea[p.a] += r.score; }
+    });
+    earned = Math.round(earned * 10) / 10;
+    var pctScore = total ? Math.round((earned / total) * 100) : 0;
+    var rec = {
+      at: Date.now(), label: prSession.label, ids: prSession.ids.slice(),
+      total: total, earned: earned, pct: pctScore, pass: pctScore >= 60,
+      byArea: byArea, areaPts: areaPts, results: JSON.parse(JSON.stringify(prSession.results))
+    };
+    state.pr.records.unshift(rec);
+    if (state.pr.records.length > 20) state.pr.records.length = 20;
+    save();
+    clearInterval(prTimerId);
+    prRenderResult(rec);
+  }
+
+  function prRenderResult(rec) {
+    $("#pr-play").hidden = true;
+    $("#pr-setup").hidden = true;
+    var box = $("#pr-result");
+    box.hidden = false;
+    var areas = Object.keys(rec.areaPts).sort();
+    var bars = areas.map(function (a) {
+      var p = rec.areaPts[a] ? Math.round((rec.byArea[a] / rec.areaPts[a]) * 100) : 0;
+      return '<div class="pr-res-area"><div><div class="tiny muted">' + a + '. ' + (PR_AREAS[a] || "") + ' (' + rec.byArea[a] + ' / ' + rec.areaPts[a] + '점)</div>' +
+        '<div class="bar-track"><i style="width:' + p + '%"></i></div></div><strong class="tiny">' + p + '%</strong></div>';
+    }).join("");
+
+    var items = rec.ids.map(function (id, i) {
+      var q = PR_BYID[id];
+      var r = rec.results[id];
+      var s = r ? r.score : 0;
+      return '<button class="pr-res-item ' + (s < q.pts ? "low" : "") + '" data-id="' + id + '"><span class="t">' + (i + 1) + '. ' + q.type + ' · ' + q.sub + '</span><b>' + s + ' / ' + q.pts + '</b></button>';
+    }).join("");
+
+    box.innerHTML = '<div class="card pr-res-head">' +
+      '<p class="result-kicker">실기(필답형) 자기채점 결과</p>' +
+      '<p class="result-score"><strong>' + rec.earned + '</strong><span>/ ' + rec.total + '점</span></p>' +
+      '<p class="result-msg ' + (rec.pass ? "pass" : "fail") + '">' +
+      (rec.pass ? "실제 합격 기준(60점)을 넘었습니다." : "실제 합격 기준(60점)에 미달했습니다.") + '</p>' +
+      '<p class="muted tiny">' + rec.label + ' · 채점 ' + Object.keys(rec.results).length + ' / ' + rec.ids.length + '문항</p>' +
+      '<div class="pr-res-areas">' + bars + '</div>' +
+      '<div class="res-actions"><button class="btn primary" id="pr-again">같은 문제 다시 풀기</button><button class="btn ghost" id="pr-weak">부족한 문항만 다시</button></div>' +
+      '<button class="btn ghost wide" id="pr-home">홈으로</button></div>' +
+      '<div class="card section-card"><h2>문항별 점수 <span class="tiny muted">(누르면 그 문제로 이동)</span></h2><div class="pr-res-list">' + items + '</div></div>';
+
+    $("#pr-again").addEventListener("click", function () { prStart(rec.ids.slice(), null, rec.label); });
+    $("#pr-weak").addEventListener("click", function () {
+      var weak = rec.ids.filter(function (id) { var r = rec.results[id]; return !r || r.score < PR_BYID[id].pts; });
+      if (!weak.length) { toast("부족한 문항이 없습니다. 훌륭합니다!"); return; }
+      prStart(weak, null, "부족한 문항 " + weak.length + "개");
+    });
+    $("#pr-home").addEventListener("click", function () { show("home"); });
+    $$("[data-id]", box).forEach(function (b) {
+      b.addEventListener("click", function () { prStart([b.getAttribute("data-id")], null, "문항 다시 보기"); });
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function prBind() {
+    if (!$("#pr-start-full")) return;
+    $("#pr-start-full").addEventListener("click", function () {
+      prStart(PR.map(function (p) { return p.id; }), 150, "실전 24문항");
+    });
+    $("#pr-start-random").addEventListener("click", function () {
+      var ids = shuffle(PR).slice(0, 10).map(function (p) { return p.id; });
+      var pts = ids.reduce(function (s, id) { return s + PR_BYID[id].pts; }, 0);
+      prStart(ids, 60, "랜덤 10문항(" + pts + "점)");
+    });
+    $("#pr-answer").addEventListener("input", function () {
+      if (!prSession) return;
+      var q = PR_BYID[prSession.ids[prSession.idx]];
+      prSession.answers[q.id] = this.value;
+      $("#pr-len").textContent = this.value.length + "자";
+      clearTimeout(prSaveTimer);
+      prSaveTimer = setTimeout(function () { state.pr.drafts[q.id] = prSession.answers[q.id]; save(); }, 500);
+    });
+    $("#pr-grade").addEventListener("click", prGrade);
+    $("#pr-next").addEventListener("click", function () { prMove(1); });
+    $("#pr-prev").addEventListener("click", function () { prMove(-1); });
+    $("#pr-finish").addEventListener("click", prFinish);
+    $("#pr-quit").addEventListener("click", function () {
+      if (!window.confirm("그만두고 처음 화면으로 돌아갈까요? 쓴 답안은 저장됩니다.")) return;
+      clearInterval(prTimerId);
+      renderPrSetup();
+    });
+  }
+
   /* ── 시작 ── */
   applyFont();
   bind();
+  prBind();
   show("home");
 
   if ("serviceWorker" in navigator) {
