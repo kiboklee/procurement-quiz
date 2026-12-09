@@ -862,7 +862,7 @@
     var allOk = score >= q.pts;
     var html = '<div class="pr-fb ' + (allOk ? "good" : "bad") + '" data-q="' + q.id + '">' +
       '<div class="pr-score">예상 <strong data-score>' + score + '</strong><span>/ ' + q.pts + '점</span>' +
-      '<span class="pr-score-note">' + (allOk ? "핵심 키워드를 모두 담았습니다." : "넣지 못한 키워드를 확인하세요.") + '</span></div>' +
+      '<span class="pr-score-note" data-note>' + (allOk ? "핵심 키워드를 모두 담았습니다." : "넣지 못한 키워드를 확인하세요.") + '</span></div>' +
       '<div class="kw-head">핵심 키워드 — 내 답안에 쓴 것만 체크 (직접 고칠 수 있습니다)</div><ul class="kw-list">';
     q.keys.forEach(function (k, i) {
       var on = !!checked[i];
@@ -886,8 +886,10 @@
         var s = prScoreOf(q, r.checked);
         r.score = s;
         $("[data-score]", box).textContent = s;
-        box.querySelector(".pr-fb").classList.toggle("good", s >= q.pts);
-        box.querySelector(".pr-fb").classList.toggle("bad", s < q.pts);
+        var ok = s >= q.pts;
+        $("[data-note]", box).textContent = ok ? "핵심 키워드를 모두 담았습니다." : "넣지 못한 키워드를 확인하세요.";
+        box.querySelector(".pr-fb").classList.toggle("good", ok);
+        box.querySelector(".pr-fb").classList.toggle("bad", !ok);
         state.pr.drafts[q.id] = prSession.answers[q.id] || state.pr.drafts[q.id] || "";
         save();
       });
@@ -952,6 +954,7 @@
     save();
     clearInterval(prTimerId);
     prRenderResult(rec);
+    prSession = null;
   }
 
   function prRenderResult(rec) {
