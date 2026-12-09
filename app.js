@@ -432,11 +432,11 @@
     [1, 2, 3].forEach(function (s) {
       if (!log.counts[s].t) return;
       var low = isFull && log.byS[s] < 40;
-      subHtml += '<div><strong class="' + (low ? "low" : "") + '">' + log.byS[s] + '</strong>' +
+      subHtml += '<div><strong class="' + (low ? "low" : "") + '">' + log.byS[s] + '점</strong>' +
         (s === 1 ? "법제도" : s === 2 ? "계획·분석" : "계약관리") + '</div>';
     });
     var html = '<div class="card res-head">' +
-      '<p class="result-kicker">' + (isFull ? "전체 모의고사" : "과목별 모의고사") + ' 채점 결과</p>' +
+      '<p class="result-kicker">' + (isFull ? "전체 모의고사" : (log.mode === "quick" ? "빠른 점검" : "과목별 모의고사")) + ' 채점 결과</p>' +
       '<p class="result-score"><strong>' + log.pct + '</strong><span>점</span></p>' +
       '<p class="result-msg ' + (log.pass ? "pass" : "fail") + '">' +
       (log.pass ? "합격 기준을 통과했습니다." : (isFull ? "과목당 40점, 평균 60점 기준에 미달했습니다." : "60점 기준에 미달했습니다.")) +
