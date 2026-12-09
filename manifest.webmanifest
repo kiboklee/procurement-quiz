@@ -1,0 +1,14 @@
+{
+  "name": "공공조달관리사 암기·모의고사",
+  "short_name": "공공조달관리사",
+  "description": "큐넷 출제기준과 법령 조문으로 만든 암기카드·OX·실전 모의고사",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f1e8",
+  "theme_color": "#173f5f",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
