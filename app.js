@@ -21,10 +21,11 @@
         s.pr = s.pr || {};
         s.pr.records = s.pr.records || [];
         s.pr.drafts = s.pr.drafts || {};
+        s.th = s.th || {};
         return s;
       }
     } catch (e) { /* 저장소를 쓸 수 없으면 기본값 */ }
-    return { font: 1, cards: {}, ox: {}, wrong: {}, exams: [], pr: { records: [], drafts: {} } };
+    return { font: 1, cards: {}, ox: {}, wrong: {}, exams: [], pr: { records: [], drafts: {} }, th: {} };
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -34,6 +35,7 @@
   var CARDS = window.CARDS || [];
   var OX = window.OX || [];
   var SUBJECTS = { 1: "공공조달과 법제도 이해", 2: "공공조달계획 수립 및 분석", 3: "공공계약관리" };
+  var THEORY = window.THEORY || [];
   var QBYID = {};
   ALL.forEach(function (q) { QBYID[q.id] = q; });
 
@@ -75,7 +77,7 @@
   var current = "home";
   function show(name) {
     current = name;
-    ["home", "cards", "ox", "exam", "practical", "wrong", "record"].forEach(function (n) {
+    ["home", "theory", "cards", "ox", "exam", "practical", "wrong", "record"].forEach(function (n) {
       var el = document.getElementById("screen-" + n);
       if (el) el.hidden = (n !== name);
     });
@@ -84,6 +86,7 @@
     });
     window.scrollTo(0, 0);
     if (name === "home") renderHome();
+    if (name === "theory") { $("#th-list").hidden = false; $("#th-detail").hidden = true; renderTheory(); }
     if (name === "cards") renderCards();
     if (name === "ox") renderOXStart();
     if (name === "exam") renderExamSetup();
@@ -102,8 +105,9 @@
     var rate = pct(correctOx + examCorrect, answered + examTotal);
 
     $("#home-stats").innerHTML =
-      '<div class="hero-stat"><strong>' + ALL.length + '</strong><span>4지선다 문항</span></div>' +
-      '<div class="hero-stat"><strong>' + PR.length + '</strong><span>실기 필답형</span></div>' +
+      '<div class="hero-stat"><strong>' + thDoneCount() + '/' + THEORY.length + '</strong><span>이론 단원</span></div>' +
+      '<div class="hero-stat"><strong>' + ALL.length + '</strong><span>4지선다</span></div>' +
+      '<div class="hero-stat"><strong>' + PR.length + '</strong><span>실기 문항</span></div>' +
       '<div class="hero-stat"><strong>' + (answered + examTotal ? rate + "%" : "—") + '</strong><span>필기 정답률</span></div>';
 
     var wrongCount = Object.keys(state.wrong).length;
@@ -116,6 +120,120 @@
     } else {
       box.hidden = true;
     }
+  }
+
+  /* ── 이론 핵심정리 ── */
+  var thIdx = 0;
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function thDoneCount() {
+    return THEORY.filter(function (u) { return state.th[u.id]; }).length;
+  }
+  function renderTheory() {
+    var done = thDoneCount();
+    if ($("#th-bar")) {
+      $("#th-bar").style.width = pct(done, THEORY.length) + "%";
+      $("#th-progress").textContent = "읽은 단원 " + done + " / " + THEORY.length;
+    }
+    var flow = $("#th-flow");
+    if (!flow) return;
+    flow.innerHTML = "";
+    THEORY.forEach(function (u, i) {
+      var b = document.createElement("button");
+      b.className = "th-unit card" + (state.th[u.id] ? " done" : "");
+      b.innerHTML =
+        '<div class="th-main">' +
+          '<div class="th-top"><span class="th-badge">' + esc(u.badge) + '</span><span class="th-emoji">' + u.emoji + '</span></div>' +
+          '<h3>' + (u.n === 5 ? "" : "제" + u.n + "단원 · ") + esc(u.title) + '</h3>' +
+          '<p>' + esc(u.sub) + '</p>' +
+          '<div class="th-meta"><span>개념 ' + u.cards.length + '개</span><span>비교표 ' + u.tables.length + '개</span><span>' + esc(u.basis) + '</span></div>' +
+        '</div>' +
+        '<span class="th-check"><span class="dot">✓</span>' + (state.th[u.id] ? "완료" : "체크") + '</span>';
+      b.addEventListener("click", function () { openTheory(i); });
+      flow.appendChild(b);
+    });
+  }
+  function openTheory(i) {
+    thIdx = i;
+    var u = THEORY[i];
+    $("#th-list").hidden = true;
+    $("#th-detail").hidden = false;
+    var html = '<div class="card th-head">' +
+      '<div class="th-top"><span class="th-badge">' + esc(u.badge) + '</span><span class="th-emoji">' + u.emoji + '</span></div>' +
+      '<h1 class="th-detail-title">' + esc(u.title) + '</h1>' +
+      '<p class="muted tiny">' + esc(u.sub) + '</p>' +
+      '<p class="th-src">출제기준 연결 · ' + esc(u.basis) + '</p>' +
+      '<p class="th-lead">' + esc(u.lead) + '</p></div>';
+
+    html += '<div class="th-part"><h2>① 핵심 개념 카드</h2>';
+    u.cards.forEach(function (c, ci) {
+      html += '<div class="th-card"><h3><span class="num">' + (ci + 1) + '</span>' + esc(c.t) + '</h3>' +
+        '<p>' + esc(c.b) + '</p>' +
+        (c.tip ? '<p class="th-tip">💡 ' + esc(c.tip) + '</p>' : '') +
+        (c.ref ? '<p class="th-ref">근거 · ' + esc(c.ref) + '</p>' : '') + '</div>';
+    });
+    html += '</div>';
+
+    html += '<div class="th-part"><h2>② 한눈에 보는 비교표</h2>';
+    u.tables.forEach(function (t) {
+      html += '<div class="th-table-wrap"><table class="th-table"><thead><tr>' +
+        t.head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join("") + '</tr></thead><tbody>' +
+        t.rows.map(function (r) {
+          return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join("") + '</tr>';
+        }).join("") + '</tbody></table></div>';
+      if (t.note) html += '<p class="th-tnote">※ ' + esc(t.note) + '</p>';
+    });
+    html += '</div>';
+
+    html += '<div class="th-part"><h2>③ 관련 법령 조문</h2><ul class="th-laws">' +
+      u.laws.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join("") + '</ul></div>';
+
+    $("#th-body").innerHTML = html;
+    drawThDone();
+    $("#th-prev").disabled = i === 0;
+    $("#th-next").disabled = i === THEORY.length - 1;
+    $("#th-prev").style.opacity = i === 0 ? .4 : 1;
+    $("#th-next").style.opacity = i === THEORY.length - 1 ? .4 : 1;
+    window.scrollTo(0, 0);
+  }
+  function drawThDone() {
+    var u = THEORY[thIdx];
+    if (!u) return;
+    var done = !!state.th[u.id];
+    $("#th-done").textContent = done ? "✓ 완료한 단원" : "완료 체크";
+    $("#th-done").className = "btn " + (done ? "ok-btn" : "primary");
+  }
+  function thBind() {
+    if (!$("#th-flow")) return;
+    $("#th-back").addEventListener("click", function () {
+      $("#th-detail").hidden = true;
+      $("#th-list").hidden = false;
+      renderTheory();
+      window.scrollTo(0, 0);
+    });
+    $("#th-prev").addEventListener("click", function () {
+      if (thIdx > 0) openTheory(thIdx - 1);
+    });
+    $("#th-next").addEventListener("click", function () {
+      if (thIdx < THEORY.length - 1) openTheory(thIdx + 1);
+    });
+    $("#th-done").addEventListener("click", function () {
+      var u = THEORY[thIdx];
+      if (!u) return;
+      if (state.th[u.id]) {
+        delete state.th[u.id];
+        toast("완료 체크를 풀었습니다.");
+      } else {
+        state.th[u.id] = true;
+        toast(thDoneCount() === THEORY.length ? "이론 5단원을 모두 읽었습니다!" : "이 단원 완료! 다음 단원으로 이어가세요.");
+      }
+      save();
+      drawThDone();
+      renderTheory();
+    });
   }
 
   /* ── 암기카드 ── */
@@ -1033,6 +1151,7 @@
   applyFont();
   bind();
   prBind();
+  thBind();
   show("home");
 
   if ("serviceWorker" in navigator) {

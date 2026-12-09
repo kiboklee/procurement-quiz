@@ -1,6 +1,6 @@
 /* 오프라인에서도 열리도록 핵심 파일을 캐시한다.
    내용이 바뀌면 네트워크를 먼저 확인하므로, 새 버전이 바로 반영된다. */
-var CACHE = "pq-v1-20261209d";
+var CACHE = "pq-v1-20261209e";
 var CORE = [
   "./",
   "index.html",
@@ -12,6 +12,7 @@ var CORE = [
   "data-q2.js",
   "data-q3.js",
   "data-practical.js",
+  "data-theory.js",
   "manifest.webmanifest",
   "icon.svg",
   "icons/icon-192.png",
