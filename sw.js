@@ -1,6 +1,6 @@
 /* 오프라인에서도 열리도록 핵심 파일을 캐시한다.
    내용이 바뀌면 네트워크를 먼저 확인하므로, 새 버전이 바로 반영된다. */
-var CACHE = "pq-v1-20261209e";
+var CACHE = "pq-v1-20261212a";
 var CORE = [
   "./",
   "index.html",
@@ -17,7 +17,8 @@ var CORE = [
   "icon.svg",
   "icons/icon-192.png",
   "icons/icon-512.png",
-  "privacy.html"
+  "privacy.html",
+  "terms.html"
 ];
 
 self.addEventListener("install", function (e) {

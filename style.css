@@ -93,6 +93,11 @@ small{font-size:.8em}
 .plain-list li{margin:6px 0}
 .disclaimer{text-align:center;font-size:.72em;color:#7b8791;margin:18px 6px 6px;line-height:1.5}
 
+/* 하단 저작권·약관 */
+.app-foot{margin-top:22px;padding:16px 6px 8px;border-top:1px solid var(--line);text-align:center;font-size:.72em;color:#7b8791;line-height:1.7}
+.app-foot .foot-links a{color:#4c5a66;text-decoration:underline;text-underline-offset:2px}
+.app-foot .foot-copy{margin:6px 0 0;letter-spacing:.01em}
+
 /* buttons */
 .btn{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 16px;font-weight:700;font-size:.95em;letter-spacing:-.02em;transition:transform .08s ease}
 .btn:active{transform:scale(.98)}
